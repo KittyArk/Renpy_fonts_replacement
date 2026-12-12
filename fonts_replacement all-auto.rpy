@@ -1,4 +1,4 @@
-# 运行 extract_fonts.py 以获取游戏字体列表
+# 运行 scan_fonts.py 以获取游戏字体列表
 define game_fonts = [
     # 在此列出需要替换的游戏内字体文件
     # 例如: "fonts/old_font.ttf",
@@ -20,11 +20,18 @@ define replacement_fonts = [
     
 # 字体替换函数
 init python:
+    _original_font_replacement_map = None
+
     def apply_font_replacement():
+        global _original_font_replacement_map
 
         # 检查字体列表长度
         if len(game_fonts) != len(replacement_fonts):
             raise Exception(f"game_fonts length: {len(game_fonts)}, replacement_fonts length: {len(replacement_fonts)}")
+
+        # 首次替换前保存游戏原本的字体映射规则
+        if _original_font_replacement_map is None:
+            _original_font_replacement_map = (config.font_replacement_map or {}).copy()
 
         # 创建字体替换映射
         config.font_replacement_map = {}
@@ -44,8 +51,14 @@ init python:
         for old, new in config.font_replacement_map.items():
             print(f"字体替换: {old[0]} -> {new[0]}")
 
+    def restore_font_replacement():
+        # 仅在执行过替换并存在备份时回填原始映射，避免覆盖默认语言的初始配置
+        if _original_font_replacement_map is not None:
+            config.font_replacement_map = _original_font_replacement_map.copy()
+            print("字体替换已恢复为原始映射")
+
 #仅在特定语言进行替换
 translate Chinese python:
     apply_font_replacement()
 translate None python:
-    config.font_replacement_map = {}
+    restore_font_replacement()
